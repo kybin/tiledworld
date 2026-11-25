@@ -9,7 +9,7 @@ import (
 )
 
 type MenuBar struct {
-	Tiles []*Tile
+	Tiles []*ImageTile
 	Idx   int
 }
 

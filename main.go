@@ -191,7 +191,7 @@ func main() {
 	// get World from save data if exists
 	dirty := false
 	menuBar := &MenuBar{
-		Tiles: make([]*Tile, 0),
+		Tiles: make([]*ImageTile, 0),
 	}
 	icons := []string{
 		"data/icon/map.png",
@@ -203,7 +203,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("load icon: %v", err)
 		}
-		menuBar.Tiles = append(menuBar.Tiles, &Tile{
+		menuBar.Tiles = append(menuBar.Tiles, &ImageTile{
 			Image: ebiten.NewImageFromImage(icon),
 		})
 	}

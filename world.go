@@ -65,7 +65,7 @@ func (w *World) ToData() *WorldData {
 		Map:       make(map[Point3]int),
 		TileImage: make(map[int]*image.RGBA),
 	}
-	tileID := make(map[*Tile]int)
+	tileID := make(map[*ImageTile]int)
 	for i, l := range w.Layers {
 		for p, tile := range l.Map {
 			if tile == nil {
@@ -91,7 +91,7 @@ func (w *World) FromData(d *WorldData) {
 	if d == nil {
 		return
 	}
-	getTile := make(map[int]*Tile)
+	getTile := make(map[int]*ImageTile)
 	for p3, id := range d.Map {
 		for len(w.Layers)-1 < p3.Z {
 			w.Layers = append(w.Layers, NewImageLayer())
@@ -99,7 +99,7 @@ func (w *World) FromData(d *WorldData) {
 		t := getTile[id]
 		if t == nil {
 			img := d.TileImage[id]
-			t = &Tile{}
+			t = &ImageTile{}
 			t.Image = ebiten.NewImage(tileSize, tileSize)
 			t.Image.WritePixels(img.Pix)
 			getTile[id] = t
@@ -110,18 +110,18 @@ func (w *World) FromData(d *WorldData) {
 }
 
 type ImageLayer struct {
-	Map map[image.Point]*Tile
+	Map map[image.Point]*ImageTile
 }
 
 func NewImageLayer() *ImageLayer {
 	return &ImageLayer{
-		Map: make(map[image.Point]*Tile),
+		Map: make(map[image.Point]*ImageTile),
 	}
 }
 
-func (l *ImageLayer) NewTile(p image.Point) *Tile {
+func (l *ImageLayer) NewTile(p image.Point) *ImageTile {
 	l.ClearTile(p)
-	tile := &Tile{}
+	tile := &ImageTile{}
 	tile.Image = ebiten.NewImage(tileSize, tileSize)
 	l.Map[p] = tile
 	return tile
@@ -132,7 +132,7 @@ func (l *ImageLayer) ClearTile(p image.Point) {
 	// TODO: clear the tile when all its references are gone
 }
 
-func (l *ImageLayer) PutTile(p image.Point, t *Tile) {
+func (l *ImageLayer) PutTile(p image.Point, t *ImageTile) {
 	if t == nil {
 		l.ClearTile(p)
 		return
@@ -158,7 +158,7 @@ func (l *ImageLayer) MakeTileUnique(p image.Point) {
 	draw.Draw(tile.Image, tile.Image.Bounds(), old.Image, image.Pt(0, 0), draw.Src)
 }
 
-func (l *ImageLayer) TileAt(p image.Point) *Tile {
+func (l *ImageLayer) TileAt(p image.Point) *ImageTile {
 	return l.Map[p]
 }
 
@@ -170,7 +170,7 @@ func (l *ImageLayer) ImageAt(p image.Point) *ebiten.Image {
 	return t.Image
 }
 
-func (l *ImageLayer) TilePoses(tile *Tile) []image.Point {
+func (l *ImageLayer) TilePoses(tile *ImageTile) []image.Point {
 	pts := make([]image.Point, 0)
 	for pt, t := range l.Map {
 		if tile == t {
@@ -180,7 +180,7 @@ func (l *ImageLayer) TilePoses(tile *Tile) []image.Point {
 	return pts
 }
 
-type Tile struct {
+type ImageTile struct {
 	Image *ebiten.Image
 }
 

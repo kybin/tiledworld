@@ -49,11 +49,11 @@ func (m *NormalMode) Layer() *ImageLayer {
 	return m.World.Layers[m.CurLayer]
 }
 
-func (m *NormalMode) NewTile() *Tile {
+func (m *NormalMode) NewTile() *ImageTile {
 	return m.Layer().NewTile(m.Pos)
 }
 
-func (m *NormalMode) ActionTile() *Tile {
+func (m *NormalMode) ActionTile() *ImageTile {
 	return m.Layer().TileAt(m.Pos)
 }
 
@@ -63,8 +63,8 @@ func (m *NormalMode) ClearTile() {
 	}
 }
 
-func (m *NormalMode) TilesAt(p image.Point) []*Tile {
-	tiles := make([]*Tile, 0, len(m.World.Layers))
+func (m *NormalMode) TilesAt(p image.Point) []*ImageTile {
+	tiles := make([]*ImageTile, 0, len(m.World.Layers))
 	for _, l := range m.World.Layers {
 		t := l.TileAt(p)
 		tiles = append(tiles, t)
@@ -97,7 +97,7 @@ func (m *NormalMode) PastePos() {
 	}
 }
 
-func (m *NormalMode) PasteTile(t *Tile) {
+func (m *NormalMode) PasteTile(t *ImageTile) {
 	for _, l := range m.ActiveLayers() {
 		l.PutTile(m.Pos, t)
 	}
