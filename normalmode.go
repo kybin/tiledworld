@@ -37,14 +37,14 @@ func (m *NormalMode) Bounds() image.Rectangle {
 	return m.bounds
 }
 
-func (m *NormalMode) ActiveLayers() []*Layer {
+func (m *NormalMode) ActiveLayers() []*ImageLayer {
 	if m.ExclusiveMode {
-		return []*Layer{m.Layer()}
+		return []*ImageLayer{m.Layer()}
 	}
 	return m.World.Layers
 }
 
-func (m *NormalMode) Layer() *Layer {
+func (m *NormalMode) Layer() *ImageLayer {
 	// World should have at least 1 layer.
 	return m.World.Layers[m.CurLayer]
 }
@@ -452,9 +452,9 @@ func worldViewDraw(g *Game, w *Widget) {
 	toScreen.Scale(2, 2)
 	toScreen.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
 	camRect := v.Camera.Rect()
-	var layers []*Layer
+	var layers []*ImageLayer
 	if m.ExclusiveMode {
-		layers = []*Layer{m.Layer()}
+		layers = []*ImageLayer{m.Layer()}
 	} else {
 		layers = m.World.Layers
 	}

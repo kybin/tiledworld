@@ -29,20 +29,20 @@ type World struct {
 	// Size defines world size, world is infinite in direction where size is zero.
 	// eg) Size.X = 0 means x direction of the world is infinite.
 	Size   image.Point
-	Layers []*Layer
+	Layers []*ImageLayer
 }
 
 func NewWorld(size image.Point) *World {
 	w := &World{
 		Size:   size,
-		Layers: []*Layer{NewLayer()},
+		Layers: []*ImageLayer{NewImageLayer()},
 	}
 	return w
 }
 
 // NewLayer creates a new layer then returns it's index.
 func (w *World) AddLayer() int {
-	w.Layers = append(w.Layers, NewLayer())
+	w.Layers = append(w.Layers, NewImageLayer())
 	return len(w.Layers) - 1
 }
 
@@ -94,7 +94,7 @@ func (w *World) FromData(d *WorldData) {
 	getTile := make(map[int]*Tile)
 	for p3, id := range d.Map {
 		for len(w.Layers)-1 < p3.Z {
-			w.Layers = append(w.Layers, NewLayer())
+			w.Layers = append(w.Layers, NewImageLayer())
 		}
 		t := getTile[id]
 		if t == nil {
@@ -109,17 +109,17 @@ func (w *World) FromData(d *WorldData) {
 	}
 }
 
-type Layer struct {
+type ImageLayer struct {
 	Map map[image.Point]*Tile
 }
 
-func NewLayer() *Layer {
-	return &Layer{
+func NewImageLayer() *ImageLayer {
+	return &ImageLayer{
 		Map: make(map[image.Point]*Tile),
 	}
 }
 
-func (l *Layer) NewTile(p image.Point) *Tile {
+func (l *ImageLayer) NewTile(p image.Point) *Tile {
 	l.ClearTile(p)
 	tile := &Tile{}
 	tile.Image = ebiten.NewImage(tileSize, tileSize)
@@ -127,12 +127,12 @@ func (l *Layer) NewTile(p image.Point) *Tile {
 	return tile
 }
 
-func (l *Layer) ClearTile(p image.Point) {
+func (l *ImageLayer) ClearTile(p image.Point) {
 	delete(l.Map, p)
 	// TODO: clear the tile when all its references are gone
 }
 
-func (l *Layer) PutTile(p image.Point, t *Tile) {
+func (l *ImageLayer) PutTile(p image.Point, t *Tile) {
 	if t == nil {
 		l.ClearTile(p)
 		return
@@ -140,7 +140,7 @@ func (l *Layer) PutTile(p image.Point, t *Tile) {
 	l.Map[p] = t
 }
 
-func (l *Layer) DuplicateTile(from image.Point, to image.Point) {
+func (l *ImageLayer) DuplicateTile(from image.Point, to image.Point) {
 	tile, ok := l.Map[from]
 	if !ok {
 		l.ClearTile(to)
@@ -149,7 +149,7 @@ func (l *Layer) DuplicateTile(from image.Point, to image.Point) {
 	l.Map[to] = tile
 }
 
-func (l *Layer) MakeTileUnique(p image.Point) {
+func (l *ImageLayer) MakeTileUnique(p image.Point) {
 	old, ok := l.Map[p]
 	if !ok {
 		return
@@ -158,11 +158,11 @@ func (l *Layer) MakeTileUnique(p image.Point) {
 	draw.Draw(tile.Image, tile.Image.Bounds(), old.Image, image.Pt(0, 0), draw.Src)
 }
 
-func (l *Layer) TileAt(p image.Point) *Tile {
+func (l *ImageLayer) TileAt(p image.Point) *Tile {
 	return l.Map[p]
 }
 
-func (l *Layer) ImageAt(p image.Point) *ebiten.Image {
+func (l *ImageLayer) ImageAt(p image.Point) *ebiten.Image {
 	t := l.Map[p]
 	if t == nil {
 		return nil
@@ -170,7 +170,7 @@ func (l *Layer) ImageAt(p image.Point) *ebiten.Image {
 	return t.Image
 }
 
-func (l *Layer) TilePoses(tile *Tile) []image.Point {
+func (l *ImageLayer) TilePoses(tile *Tile) []image.Point {
 	pts := make([]image.Point, 0)
 	for pt, t := range l.Map {
 		if tile == t {
