@@ -183,3 +183,62 @@ func (l *Layer) TilePoses(tile *Tile) []image.Point {
 type Tile struct {
 	Image *ebiten.Image
 }
+
+type InteractionLayer struct {
+	Map map[image.Point]*InteractionTile
+}
+
+func NewInteractionLayer() *InteractionLayer {
+	return &InteractionLayer{
+		Map: make(map[image.Point]*InteractionTile),
+	}
+}
+
+func (l *InteractionLayer) NewTile(p image.Point) *InteractionTile {
+	l.ClearTile(p)
+	tile := &InteractionTile{}
+	l.Map[p] = tile
+	return tile
+}
+
+func (l *InteractionLayer) ClearTile(p image.Point) {
+	delete(l.Map, p)
+}
+
+func (l *InteractionLayer) PutTile(p image.Point, t *InteractionTile) {
+	if t == nil {
+		l.ClearTile(p)
+		return
+	}
+	l.Map[p] = t
+}
+
+func (l *InteractionLayer) DuplicateTile(from image.Point, to image.Point) {
+	tile, ok := l.Map[from]
+	if !ok {
+		l.ClearTile(to)
+		return
+	}
+	l.Map[to] = tile
+}
+
+func (l *InteractionLayer) MakeTileUnique(p image.Point) {
+	old, ok := l.Map[p]
+	if !ok {
+		return
+	}
+	copied := *old
+	l.Map[p] = &copied
+}
+
+func (l *InteractionLayer) TileAt(p image.Point) *InteractionTile {
+	return l.Map[p]
+}
+
+func (l *InteractionLayer) ImageAt(p image.Point) *ebiten.Image {
+	return nil
+}
+
+type InteractionTile struct {
+	Block bool
+}
