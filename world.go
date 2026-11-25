@@ -1,0 +1,185 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/draw"
+	"log"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+type Point3 struct {
+	X, Y, Z int
+}
+
+type SaveData struct {
+	WorldData *WorldData
+	CharData  *WorldData
+}
+
+type WorldData struct {
+	Map       map[Point3]int
+	TileImage map[int]*image.RGBA
+}
+
+type World struct {
+	// World bounds in tile unit.
+	Camera *Camera
+	// Size defines world size, world is infinite in direction where size is zero.
+	// eg) Size.X = 0 means x direction of the world is infinite.
+	Size   image.Point
+	Layers []*Layer
+}
+
+func NewWorld(size image.Point) *World {
+	w := &World{
+		Size:   size,
+		Layers: []*Layer{NewLayer()},
+	}
+	return w
+}
+
+// NewLayer creates a new layer then returns it's index.
+func (w *World) AddLayer() int {
+	w.Layers = append(w.Layers, NewLayer())
+	return len(w.Layers) - 1
+}
+
+func (w *World) RemoveLayer(i int) error {
+	if i < 0 {
+		return fmt.Errorf("don't accept negative index: %v", i)
+	}
+	if i >= len(w.Layers) {
+		return fmt.Errorf("index exceeded number of layers: %v", i)
+	}
+	if len(w.Layers) <= 1 {
+		return fmt.Errorf("world should have at lease 1 layer")
+	}
+	w.Layers = append(w.Layers[:i], w.Layers[i+1:]...)
+	return nil
+}
+
+func (w *World) ToData() *WorldData {
+	d := &WorldData{
+		Map:       make(map[Point3]int),
+		TileImage: make(map[int]*image.RGBA),
+	}
+	tileID := make(map[*Tile]int)
+	for i, l := range w.Layers {
+		for p, tile := range l.Map {
+			if tile == nil {
+				log.Fatal("should not have nil in world map")
+			}
+			id := tileID[tile]
+			if id == 0 {
+				// unknown tile
+				id = len(tileID) + 1
+				tileID[tile] = id
+				img := image.NewRGBA(image.Rect(0, 0, tileSize, tileSize))
+				tile.Image.ReadPixels(img.Pix)
+				d.TileImage[id] = img
+			}
+			p3 := Point3{X: p.X, Y: p.Y, Z: i}
+			d.Map[p3] = id
+		}
+	}
+	return d
+}
+
+func (w *World) FromData(d *WorldData) {
+	if d == nil {
+		return
+	}
+	getTile := make(map[int]*Tile)
+	for p3, id := range d.Map {
+		for len(w.Layers)-1 < p3.Z {
+			w.Layers = append(w.Layers, NewLayer())
+		}
+		t := getTile[id]
+		if t == nil {
+			img := d.TileImage[id]
+			t = &Tile{}
+			t.Image = ebiten.NewImage(tileSize, tileSize)
+			t.Image.WritePixels(img.Pix)
+			getTile[id] = t
+		}
+		p := image.Point{p3.X, p3.Y}
+		w.Layers[p3.Z].Map[p] = t
+	}
+}
+
+type Layer struct {
+	Map map[image.Point]*Tile
+}
+
+func NewLayer() *Layer {
+	return &Layer{
+		Map: make(map[image.Point]*Tile),
+	}
+}
+
+func (l *Layer) NewTile(p image.Point) *Tile {
+	l.ClearTile(p)
+	tile := &Tile{}
+	tile.Image = ebiten.NewImage(tileSize, tileSize)
+	l.Map[p] = tile
+	return tile
+}
+
+func (l *Layer) ClearTile(p image.Point) {
+	delete(l.Map, p)
+	// TODO: clear the tile when all its references are gone
+}
+
+func (l *Layer) PutTile(p image.Point, t *Tile) {
+	if t == nil {
+		l.ClearTile(p)
+		return
+	}
+	l.Map[p] = t
+}
+
+func (l *Layer) DuplicateTile(from image.Point, to image.Point) {
+	tile, ok := l.Map[from]
+	if !ok {
+		l.ClearTile(to)
+		return
+	}
+	l.Map[to] = tile
+}
+
+func (l *Layer) MakeTileUnique(p image.Point) {
+	old, ok := l.Map[p]
+	if !ok {
+		return
+	}
+	tile := l.NewTile(p)
+	draw.Draw(tile.Image, tile.Image.Bounds(), old.Image, image.Pt(0, 0), draw.Src)
+}
+
+func (l *Layer) TileAt(p image.Point) *Tile {
+	return l.Map[p]
+}
+
+func (l *Layer) ImageAt(p image.Point) *ebiten.Image {
+	t := l.Map[p]
+	if t == nil {
+		return nil
+	}
+	return t.Image
+}
+
+func (l *Layer) TilePoses(tile *Tile) []image.Point {
+	pts := make([]image.Point, 0)
+	for pt, t := range l.Map {
+		if tile == t {
+			pts = append(pts, pt)
+		}
+	}
+	return pts
+}
+
+type Tile struct {
+	Image *ebiten.Image
+}
