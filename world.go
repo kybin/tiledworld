@@ -109,6 +109,13 @@ func (w *World) FromData(d *WorldData) {
 	}
 }
 
+type Layer interface {
+	ClearTile(p image.Point)
+	DuplicateTile(from image.Point, to image.Point)
+	MakeTileUnique(p image.Point)
+	ImageAt(p image.Point) *ebiten.Image
+}
+
 type ImageLayer struct {
 	Map map[image.Point]*ImageTile
 }
