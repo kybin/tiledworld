@@ -18,6 +18,16 @@ type ZoomMode struct {
 	Lightness  int
 }
 
+func (m *ZoomMode) NewTile() *ImageTile {
+	nm := *m.CurrentNormalMode
+	return nm.Layer().NewTile(nm.Pos)
+}
+
+func (m *ZoomMode) ActionTile() *ImageTile {
+	nm := *m.CurrentNormalMode
+	return nm.Layer().TileAt(nm.Pos)
+}
+
 func (m *ZoomMode) MoveTo(dest image.Point) {
 	p := m.Pos
 	m.Mover.MoveTo(dest)
@@ -97,7 +107,7 @@ func zoomModeUpdate(g *Game, w *Widget) error {
 			}
 		}
 	} else if shift {
-		tile := g.NormalMode.ActionTile()
+		tile := m.ActionTile()
 		if tile != nil {
 			for _, k := range keys {
 				if k == ebiten.KeyArrowLeft {
@@ -140,7 +150,7 @@ func zoomModeUpdate(g *Game, w *Widget) error {
 
 		for _, k := range keys {
 			if k == ebiten.KeyX {
-				tile := g.NormalMode.ActionTile()
+				tile := m.ActionTile()
 				if tile != nil {
 					p := m.Pos
 					tile.Image.Set(p.X, p.Y, color.RGBA{})
@@ -149,9 +159,9 @@ func zoomModeUpdate(g *Game, w *Widget) error {
 				return UpdateHandled
 			}
 			if k == ebiten.KeyC {
-				tile := g.NormalMode.ActionTile()
+				tile := m.ActionTile()
 				if tile == nil {
-					tile = g.NormalMode.NewTile()
+					tile = m.NewTile()
 				}
 				p := m.Pos
 				c, _ := tile.Image.At(p.X, p.Y).(color.RGBA)
@@ -165,9 +175,9 @@ func zoomModeUpdate(g *Game, w *Widget) error {
 			}
 			if k == ebiten.KeyV {
 				*m.Dirty = true
-				tile := g.NormalMode.ActionTile()
+				tile := m.ActionTile()
 				if tile == nil {
-					tile = g.NormalMode.NewTile()
+					tile = m.NewTile()
 				}
 				p := m.Pos
 				c := HSLToRGB(float64(m.Hue)/255, float64(m.Saturation)/255, float64(m.Lightness)/255)
@@ -246,9 +256,9 @@ func zoomModeTileUpdate(g *Game, w *Widget) error {
 	if c != nil && inpututil.MouseButtonPressDuration(ebiten.MouseButtonLeft) != 0 {
 		m.JumpTo(*c)
 		*m.Dirty = true
-		tile := g.NormalMode.ActionTile()
+		tile := m.ActionTile()
 		if tile == nil {
-			tile = g.NormalMode.NewTile()
+			tile = m.NewTile()
 		}
 		p := m.Pos
 		c := HSLToRGB(float64(m.Hue)/255, float64(m.Saturation)/255, float64(m.Lightness)/255)
@@ -267,7 +277,7 @@ func zoomModeTileDraw(g *Game, w *Widget) {
 	toScreen.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
 
 	// draw zoomed tile pixels
-	tile := g.NormalMode.ActionTile()
+	tile := m.ActionTile()
 	if tile != nil {
 		op := ebiten.DrawImageOptions{}
 		op.GeoM.Scale(zoomScale, zoomScale)

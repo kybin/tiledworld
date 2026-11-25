@@ -49,14 +49,6 @@ func (m *NormalMode) Layer() *ImageLayer {
 	return m.World.Layers[m.CurLayer]
 }
 
-func (m *NormalMode) NewTile() *ImageTile {
-	return m.Layer().NewTile(m.Pos)
-}
-
-func (m *NormalMode) ActionTile() *ImageTile {
-	return m.Layer().TileAt(m.Pos)
-}
-
 func (m *NormalMode) ClearTile() {
 	for _, l := range m.ActiveLayers() {
 		l.ClearTile(m.Pos)
@@ -540,7 +532,8 @@ func worldViewDraw(g *Game, w *Widget) {
 	cursorImage.Clear()
 	c = color.RGBA{R: 32, G: 32, B: 32, A: 32}
 	drawOutline(cursorImage, cursorImage.Bounds(), 1, c)
-	for _, p := range m.Layer().TilePoses(m.ActionTile()) {
+	l := m.Layer()
+	for _, p := range l.TilePoses(l.TileAt(m.Pos)) {
 		if !p.In(camRect.ImageRectangle()) {
 			continue
 		}
