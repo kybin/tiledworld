@@ -457,14 +457,8 @@ func normalModeUpdate(g *Game, w *Widget) error {
 			} else {
 				from := m.PosSlots[i]
 				if from != nil {
-					tiles := m.TilesAt(*from)
-					for i := range m.World.Layers {
-						t := tiles[i]
-						if t == nil {
-							delete(m.World.Layers[i].Map, m.Pos)
-							continue
-						}
-						m.World.Layers[i].Map[m.Pos] = t
+					for _, l := range m.World.Layers {
+						l.DuplicateTile(*from, m.Pos)
 					}
 				}
 			}
