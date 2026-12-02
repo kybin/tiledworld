@@ -40,9 +40,9 @@ func NewWorld(size image.Point) *World {
 	return w
 }
 
-// NewLayer creates a new layer then returns it's index.
-func (w *World) AddLayer() int {
-	w.Layers = append(w.Layers, NewImageLayer())
+// AddLayer appends a layer to the world and returns its index.
+func (w *World) AddLayer(l Layer) int {
+	w.Layers = append(w.Layers, l)
 	return len(w.Layers) - 1
 }
 
