@@ -117,7 +117,15 @@ func (w *World) FromData(d *WorldData) {
 	}
 }
 
+type LayerType string
+
+const (
+	LayerTypeImage       LayerType = "Image"
+	LayerTypeInteraction LayerType = "Interaction"
+)
+
 type Layer interface {
+	Type() LayerType
 	ClearTile(p image.Point)
 	DuplicateTile(from image.Point, to image.Point)
 	MakeTileUnique(p image.Point)
@@ -132,6 +140,11 @@ func NewImageLayer() *ImageLayer {
 	return &ImageLayer{
 		Map: make(map[image.Point]*ImageTile),
 	}
+}
+
+// Type returns the layer type for ImageLayer.
+func (l *ImageLayer) Type() LayerType {
+	return LayerTypeImage
 }
 
 func (l *ImageLayer) NewTile(p image.Point) *ImageTile {
@@ -207,6 +220,11 @@ func NewInteractionLayer() *InteractionLayer {
 	return &InteractionLayer{
 		Map: make(map[image.Point]*InteractionTile),
 	}
+}
+
+// Type returns the layer type for InteractionLayer.
+func (l *InteractionLayer) Type() LayerType {
+	return LayerTypeInteraction
 }
 
 func (l *InteractionLayer) NewTile(p image.Point) *InteractionTile {

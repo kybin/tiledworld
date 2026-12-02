@@ -367,18 +367,11 @@ func normalModeAnalyzerDraw(g *Game, w *Widget) {
 	top.ColorM.Scale(1, 1, 1, 0.5)
 	top.GeoM.Translate(float64(w.Bounds.Size().X), 0) // to match text.AlignEnd
 	top.GeoM.Concat(toScreen)
-	layerType := "Unknown"
-	switch m.Layer().(type) {
-	case *ImageLayer:
-		layerType = "Image"
-	case *InteractionLayer:
-		layerType = "Interaction"
-	}
 	text.Draw(
 		screen,
 		strings.Join([]string{
 			fmt.Sprintf("Exclusive View (E): %v", m.ExclusiveMode),
-			fmt.Sprintf("Current Layer: %v (%s)", m.CurLayer, layerType),
+			fmt.Sprintf("Current Layer: %v (%s)", m.CurLayer, m.Layer().Type()),
 			fmt.Sprintf("Position: (%v, %v)", m.Pos.X, m.Pos.Y),
 		}, "\n"),
 		&text.GoTextFace{
