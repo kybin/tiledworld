@@ -61,6 +61,21 @@ func (w *World) RemoveLayer(i int) error {
 	return nil
 }
 
+// IsBlocked reports whether any interaction layer blocks movement at p.
+func (w *World) IsBlocked(p image.Point) bool {
+	for _, l := range w.Layers {
+		il, ok := l.(*InteractionLayer)
+		if !ok {
+			continue
+		}
+		t := il.TileAt(p)
+		if t != nil && t.Block {
+			return true
+		}
+	}
+	return false
+}
+
 func (w *World) ToData() *WorldData {
 	d := &WorldData{
 		Map:       make(map[Point3]int),

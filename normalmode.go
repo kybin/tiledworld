@@ -152,6 +152,10 @@ func normalModeUpdate(g *Game, w *Widget) error {
 		dest.Y = min(dest.Y, m.World.Size.Y-1)
 		dest.Y = max(dest.Y, 0)
 	}
+	// Allow moving freely when already inside a blocked tile.
+	if m.Playing && !m.World.IsBlocked(m.Pos) && m.World.IsBlocked(dest) {
+		dest = m.Pos
+	}
 	// move doesn't comsume update
 	m.MoveTo(dest)
 	// handle other operations
@@ -446,7 +450,7 @@ func worldViewUpdate(g *Game, w *Widget) error {
 		ry := relP.Y / tileSize / 2
 		v.cursorPos = &image.Point{X: int(rx) + int(math.Round(v.Camera.Origin.X)), Y: int(ry) + int(math.Round(v.Camera.Origin.Y))}
 	}
-	if v.cursorPos != nil && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+	if !m.Playing && v.cursorPos != nil && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		g.NormalMode.MoveTo(*v.cursorPos)
 		return UpdateHandled
 	}
