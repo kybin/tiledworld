@@ -23,6 +23,7 @@ type NormalMode struct {
 	WorldView     *WorldView
 	CurLayer      int
 	Playing       bool
+	// ExclusiveMode limits viewing and editing to the current layer.
 	ExclusiveMode bool
 	copyTilePos   image.Point
 	PosSlots      [5]*image.Point
@@ -37,6 +38,8 @@ func (m *NormalMode) Bounds() image.Rectangle {
 	return m.bounds
 }
 
+// ActiveLayers returns the layers affected by viewing and editing.
+// When ExclusiveMode is true, it returns only the current layer.
 func (m *NormalMode) ActiveLayers() []*ImageLayer {
 	if m.ExclusiveMode {
 		return []*ImageLayer{m.Layer()}
