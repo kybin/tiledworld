@@ -20,12 +20,20 @@ type ZoomMode struct {
 
 func (m *ZoomMode) NewTile() *ImageTile {
 	nm := *m.CurrentNormalMode
-	return nm.Layer().NewTile(nm.Pos)
+	imgLayer, ok := nm.Layer().(*ImageLayer)
+	if !ok {
+		return nil
+	}
+	return imgLayer.NewTile(nm.Pos)
 }
 
 func (m *ZoomMode) ActionTile() *ImageTile {
 	nm := *m.CurrentNormalMode
-	return nm.Layer().TileAt(nm.Pos)
+	imgLayer, ok := nm.Layer().(*ImageLayer)
+	if !ok {
+		return nil
+	}
+	return imgLayer.TileAt(nm.Pos)
 }
 
 func (m *ZoomMode) MoveTo(dest image.Point) {

@@ -29,13 +29,13 @@ type World struct {
 	// Size defines world size, world is infinite in direction where size is zero.
 	// eg) Size.X = 0 means x direction of the world is infinite.
 	Size   image.Point
-	Layers []*ImageLayer
+	Layers []Layer
 }
 
 func NewWorld(size image.Point) *World {
 	w := &World{
 		Size:   size,
-		Layers: []*ImageLayer{NewImageLayer()},
+		Layers: []Layer{NewImageLayer()},
 	}
 	return w
 }
@@ -67,7 +67,11 @@ func (w *World) ToData() *WorldData {
 	}
 	tileID := make(map[*ImageTile]int)
 	for i, l := range w.Layers {
-		for p, tile := range l.Map {
+		imgLayer, ok := l.(*ImageLayer)
+		if !ok {
+			continue
+		}
+		for p, tile := range imgLayer.Map {
 			if tile == nil {
 				log.Fatal("should not have nil in world map")
 			}
@@ -105,7 +109,11 @@ func (w *World) FromData(d *WorldData) {
 			getTile[id] = t
 		}
 		p := image.Point{p3.X, p3.Y}
-		w.Layers[p3.Z].Map[p] = t
+		imgLayer, ok := w.Layers[p3.Z].(*ImageLayer)
+		if !ok {
+			continue
+		}
+		imgLayer.Map[p] = t
 	}
 }
 

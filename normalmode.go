@@ -40,14 +40,14 @@ func (m *NormalMode) Bounds() image.Rectangle {
 
 // ActiveLayers returns the layers affected by viewing and editing.
 // When ExclusiveMode is true, it returns only the current layer.
-func (m *NormalMode) ActiveLayers() []*ImageLayer {
+func (m *NormalMode) ActiveLayers() []Layer {
 	if m.ExclusiveMode {
-		return []*ImageLayer{m.Layer()}
+		return []Layer{m.Layer()}
 	}
 	return m.World.Layers
 }
 
-func (m *NormalMode) Layer() *ImageLayer {
+func (m *NormalMode) Layer() Layer {
 	// World should have at least 1 layer.
 	return m.World.Layers[m.CurLayer]
 }
@@ -61,7 +61,11 @@ func (m *NormalMode) ClearTile() {
 func (m *NormalMode) TilesAt(p image.Point) []*ImageTile {
 	tiles := make([]*ImageTile, 0, len(m.World.Layers))
 	for _, l := range m.World.Layers {
-		t := l.TileAt(p)
+		imgLayer, ok := l.(*ImageLayer)
+		if !ok {
+			continue
+		}
+		t := imgLayer.TileAt(p)
 		tiles = append(tiles, t)
 	}
 	return tiles
@@ -94,7 +98,11 @@ func (m *NormalMode) PastePos() {
 
 func (m *NormalMode) PasteTile(t *ImageTile) {
 	for _, l := range m.ActiveLayers() {
-		l.PutTile(m.Pos, t)
+		imgLayer, ok := l.(*ImageLayer)
+		if !ok {
+			continue
+		}
+		imgLayer.PutTile(m.Pos, t)
 	}
 }
 
@@ -226,10 +234,13 @@ func normalModeUpdate(g *Game, w *Widget) error {
 						return fmt.Errorf("create screenshot file: %v", err)
 					}
 					f.Close()
-					for p, t := range m.Layer().Map {
-						tmin := p.Mul(tileSize)
-						tmax := p.Add(image.Pt(1, 1)).Mul(tileSize)
-						draw.Draw(screenshot, image.Rect(tmin.X, tmin.Y, tmax.X, tmax.Y), t.Image, image.Pt(0, 0), draw.Src)
+					imgLayer, ok := m.Layer().(*ImageLayer)
+					if ok {
+						for p, t := range imgLayer.Map {
+							tmin := p.Mul(tileSize)
+							tmax := p.Add(image.Pt(1, 1)).Mul(tileSize)
+							draw.Draw(screenshot, image.Rect(tmin.X, tmin.Y, tmax.X, tmax.Y), t.Image, image.Pt(0, 0), draw.Src)
+						}
 					}
 					err = png.Encode(f, screenshot)
 					if err != nil {
@@ -529,16 +540,18 @@ func worldViewDraw(g *Game, w *Widget) {
 	cursorImage.Clear()
 	c = color.RGBA{R: 32, G: 32, B: 32, A: 32}
 	drawOutline(cursorImage, cursorImage.Bounds(), 1, c)
-	l := m.Layer()
-	for _, p := range l.TilePoses(l.TileAt(m.Pos)) {
-		if !p.In(camRect.ImageRectangle()) {
-			continue
+	imgLayer, ok := m.Layer().(*ImageLayer)
+	if ok {
+		for _, p := range imgLayer.TilePoses(imgLayer.TileAt(m.Pos)) {
+			if !p.In(camRect.ImageRectangle()) {
+				continue
+			}
+			op := ebiten.DrawImageOptions{}
+			op.Blend = ebiten.BlendSourceOver
+			op.GeoM.Translate((float64(p.X)-float64(camRect.Min.X))*tileSize, (float64(p.Y)-float64(camRect.Min.Y))*tileSize)
+			op.GeoM.Concat(toScreen)
+			screen.DrawImage(cursorImage, &op)
 		}
-		op := ebiten.DrawImageOptions{}
-		op.Blend = ebiten.BlendSourceOver
-		op.GeoM.Translate((float64(p.X)-float64(camRect.Min.X))*tileSize, (float64(p.Y)-float64(camRect.Min.Y))*tileSize)
-		op.GeoM.Concat(toScreen)
-		screen.DrawImage(cursorImage, &op)
 	}
 
 	if g.FocusWidget != g.ModeWidget {
