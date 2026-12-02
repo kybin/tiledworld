@@ -170,7 +170,11 @@ func normalModeUpdate(g *Game, w *Widget) error {
 				continue
 			}
 			if m.CurLayer == len(m.World.Layers)-1 {
-				m.World.AddLayer(NewImageLayer())
+				if alt {
+					m.World.AddLayer(NewInteractionLayer())
+				} else {
+					m.World.AddLayer(NewImageLayer())
+				}
 			}
 			m.CurLayer++
 			return UpdateHandled
