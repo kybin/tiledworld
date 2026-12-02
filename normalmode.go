@@ -598,29 +598,22 @@ func activeTileLayersDraw(g *Game, w *Widget) {
 	toScreen := ebiten.GeoM{}
 	toScreen.Scale(2, 2)
 	toScreen.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
+	p := m.VisualPos()
+	x1, x2 := int(math.Floor(p.X)), int(math.Ceil(p.X))
+	y1, y2 := int(math.Floor(p.Y)), int(math.Ceil(p.Y))
 	for i, l := range m.World.Layers {
-		p := m.VisualPos()
-		// get top-left, and bottom-right corners
-		p1 := p.Sub(pt(-0.5, -0.5))
-		p2 := p.Add(pt(0.5, 0.5))
-		x1, y1 := int(math.Floor(p1.X)), int(math.Floor(p1.Y))
-		x2, y2 := int(math.Floor(p2.X)), int(math.Floor(p2.Y))
-		tps := []image.Point{
-			{X: x1, Y: y1},
-			{X: x2, Y: y1},
-			{X: x1, Y: y2},
-			{X: x2, Y: y2},
-		}
-		for _, tp := range tps {
-			img := l.ImageAt(tp)
-			if img == nil {
-				continue
+		for y := y1; y <= y2; y++ {
+			for x := x1; x <= x2; x++ {
+				img := l.ImageAt(image.Pt(x, y))
+				if img == nil {
+					continue
+				}
+				op := ebiten.DrawImageOptions{}
+				op.GeoM.Translate(0, float64((7-i)*tileSize))
+				op.GeoM.Translate((float64(x)-p.X)*tileSize, (float64(y)-p.Y)*tileSize)
+				op.GeoM.Concat(toScreen)
+				screen.DrawImage(img, &op)
 			}
-			op := ebiten.DrawImageOptions{}
-			op.GeoM.Translate(0, float64((7-i)*tileSize))
-			op.GeoM.Translate((float64(x2)-p.X)*tileSize, (float64(y2)-p.Y)*tileSize)
-			op.GeoM.Concat(toScreen)
-			screen.DrawImage(img, &op)
 		}
 	}
 	// draw cursor
