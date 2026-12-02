@@ -185,6 +185,12 @@ func normalModeUpdate(g *Game, w *Widget) error {
 			}
 			return UpdateHandled
 		}
+		if k == ebiten.KeyF5 || (ctrl && k == ebiten.KeyR) {
+			if inpututil.IsKeyJustPressed(k) {
+				m.Playing = !m.Playing
+			}
+			return UpdateHandled
+		}
 		for i, sk := range slotKeys {
 			if k != sk {
 				continue
@@ -370,6 +376,7 @@ func normalModeAnalyzerDraw(g *Game, w *Widget) {
 	text.Draw(
 		screen,
 		strings.Join([]string{
+			fmt.Sprintf("Playing (F5/Ctrl+R): %v", m.Playing),
 			fmt.Sprintf("Exclusive View (E): %v", m.ExclusiveMode),
 			fmt.Sprintf("Current Layer: %v (%s)", m.CurLayer, m.Layer().Type()),
 			fmt.Sprintf("Position: (%v, %v)", m.Pos.X, m.Pos.Y),
