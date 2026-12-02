@@ -2,12 +2,16 @@
 
 ## Layers and Tiles
 
-A world holds a stack of layers. Each layer stores only one kind of tile map:
+A world holds two layer stacks that grow in opposite directions, like video and
+audio tracks in a video editor:
 
-- Image layer: holds visual tiles.
-- Interaction layer: holds gameplay interactions.
+- Image layers grow upward (0, 1, 2, ...) and hold visual tiles.
+- Interaction layers grow downward (-1, -2, ...) and hold gameplay interactions.
 
 Layers are added on demand instead of being pre-created by default.
+
+In edit mode, interaction layers draw on top of image layers so upper image
+layers do not hide them. In play mode, interaction layers are hidden.
 
 Common operations across all layer types go through a shared layer abstraction.
 Type-specific tile operations stay on each concrete layer and its edit mode.
