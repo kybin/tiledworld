@@ -131,6 +131,9 @@ func gameUpdate(g *Game, w *Widget) error {
 		normalModeWidget := g.ModeWidget.Child("normal")
 		zoomModeWidget := g.ModeWidget.Child("zoom")
 		if g.ModeWidget.ActiveChild == normalModeWidget {
+			if g.NormalMode.Layer().Type() != LayerTypeImage {
+				return UpdateHandled
+			}
 			g.ModeWidget.ActiveChild = zoomModeWidget
 		} else {
 			g.ModeWidget.ActiveChild = normalModeWidget
