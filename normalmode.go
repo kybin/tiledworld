@@ -607,6 +607,8 @@ func activeTileLayersDraw(g *Game, w *Widget) {
 	x1, x2 := int(math.Floor(p.X)), int(math.Ceil(p.X))
 	y1, y2 := int(math.Floor(p.Y)), int(math.Ceil(p.Y))
 	for i, l := range m.World.Layers {
+		tileBounds := image.Rect(0, 0, tileSize*2, tileSize*2).Add(image.Pt(0, (7-i)*tileSize*2)).Add(bounds.Min)
+		tileImg := screen.SubImage(tileBounds).(*ebiten.Image)
 		for y := y1; y <= y2; y++ {
 			for x := x1; x <= x2; x++ {
 				img := l.ImageAt(image.Pt(x, y))
@@ -617,7 +619,7 @@ func activeTileLayersDraw(g *Game, w *Widget) {
 				op.GeoM.Translate(0, float64((7-i)*tileSize))
 				op.GeoM.Translate((float64(x)-p.X)*tileSize, (float64(y)-p.Y)*tileSize)
 				op.GeoM.Concat(toScreen)
-				screen.DrawImage(img, &op)
+				tileImg.DrawImage(img, &op)
 			}
 		}
 	}
