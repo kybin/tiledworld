@@ -44,12 +44,11 @@ func (m *NormalMode) ActiveLayers() []Layer {
 	if m.ExclusiveMode {
 		return []Layer{m.Layer()}
 	}
-	return m.World.Layers
+	return m.World.AllLayers()
 }
 
 func (m *NormalMode) Layer() Layer {
-	// World should have at least 1 layer.
-	return m.World.Layers[m.CurLayer]
+	return m.World.Layer(m.CurLayer)
 }
 
 func (m *NormalMode) ClearTile() {
@@ -59,13 +58,9 @@ func (m *NormalMode) ClearTile() {
 }
 
 func (m *NormalMode) TilesAt(p image.Point) []*ImageTile {
-	tiles := make([]*ImageTile, 0, len(m.World.Layers))
-	for _, l := range m.World.Layers {
-		imgLayer, ok := l.(*ImageLayer)
-		if !ok {
-			continue
-		}
-		t := imgLayer.TileAt(p)
+	tiles := make([]*ImageTile, 0, len(m.World.ImageLayers))
+	for _, l := range m.World.ImageLayers {
+		t := l.TileAt(p)
 		tiles = append(tiles, t)
 	}
 	return tiles
@@ -73,7 +68,7 @@ func (m *NormalMode) TilesAt(p image.Point) []*ImageTile {
 
 func (m *NormalMode) LayerUp() {
 	m.CurLayer++
-	n := len(m.World.Layers) - 1
+	n := len(m.World.ImageLayers) - 1
 	if m.CurLayer > n {
 		m.CurLayer = n
 	}
@@ -81,8 +76,9 @@ func (m *NormalMode) LayerUp() {
 
 func (m *NormalMode) LayerDown() {
 	m.CurLayer--
-	if m.CurLayer < 0 {
-		m.CurLayer = 0
+	n := -len(m.World.InteractionLayers)
+	if m.CurLayer < n {
+		m.CurLayer = n
 	}
 }
 
@@ -165,8 +161,10 @@ func normalModeUpdate(g *Game, w *Widget) error {
 			if !inpututil.IsKeyJustPressed(k) {
 				continue
 			}
-			if m.CurLayer != 0 {
-				m.CurLayer--
+			if alt {
+				m.CurLayer = m.World.AddInteractionLayer()
+			} else {
+				m.LayerDown()
 			}
 			return UpdateHandled
 		}
@@ -174,14 +172,11 @@ func normalModeUpdate(g *Game, w *Widget) error {
 			if !inpututil.IsKeyJustPressed(k) {
 				continue
 			}
-			if m.CurLayer == len(m.World.Layers)-1 {
-				if alt {
-					m.World.AddLayer(NewInteractionLayer())
-				} else {
-					m.World.AddLayer(NewImageLayer())
-				}
+			if alt {
+				m.CurLayer = m.World.AddImageLayer()
+			} else {
+				m.LayerUp()
 			}
-			m.CurLayer++
 			return UpdateHandled
 		}
 		if k == ebiten.KeyE {
@@ -206,7 +201,7 @@ func normalModeUpdate(g *Game, w *Widget) error {
 			} else {
 				from := m.PosSlots[i]
 				if from != nil {
-					for _, l := range m.World.Layers {
+					for _, l := range m.World.AllLayers() {
 						l.DuplicateTile(*from, m.Pos)
 					}
 				}
@@ -292,7 +287,7 @@ func normalModeUpdate(g *Game, w *Widget) error {
 				defer f.Close()
 				b := image.Rect(0, 0, tileSize, tileSize)
 				tileImg := image.NewRGBA(b)
-				for _, l := range m.World.Layers {
+				for _, l := range m.World.AllLayers() {
 					img := l.ImageAt(m.Pos)
 					if img != nil {
 						draw.Draw(tileImg, b, img, image.Pt(0, 0), draw.Over)
@@ -344,7 +339,7 @@ func normalModeSlotsDraw(g *Game, w *Widget) {
 		// draw slot image itself
 		slotImage.Clear()
 		if pos != nil {
-			for _, l := range m.World.Layers {
+			for _, l := range m.World.AllLayers() {
 				img := l.ImageAt(*pos)
 				if img != nil {
 					op := ebiten.DrawImageOptions{}
@@ -535,7 +530,7 @@ func worldViewDraw(g *Game, w *Widget) {
 			Blend: ebiten.BlendSourceOver,
 		}
 		charImg := ebiten.NewImage(tileSize, tileSize)
-		for _, l := range g.CharMode.World.Layers {
+		for _, l := range g.CharMode.World.AllLayers() {
 			img := l.ImageAt(image.Pt(imgPos.X, imgPos.Y))
 			if img == nil {
 				continue
@@ -606,7 +601,7 @@ func activeTileLayersDraw(g *Game, w *Widget) {
 	p := m.VisualPos()
 	x1, x2 := int(math.Floor(p.X)), int(math.Ceil(p.X))
 	y1, y2 := int(math.Floor(p.Y)), int(math.Ceil(p.Y))
-	for i, l := range m.World.Layers {
+	for i, l := range m.World.AllLayers() {
 		tileBounds := image.Rect(0, 0, tileSize*2, tileSize*2).Add(image.Pt(0, (7-i)*tileSize*2)).Add(bounds.Min)
 		tileImg := screen.SubImage(tileBounds).(*ebiten.Image)
 		for y := y1; y <= y2; y++ {

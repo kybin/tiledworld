@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
@@ -29,46 +28,56 @@ type World struct {
 	Camera *Camera
 	// Size defines world size, world is infinite in direction where size is zero.
 	// eg) Size.X = 0 means x direction of the world is infinite.
-	Size   image.Point
-	Layers []Layer
+	Size              image.Point
+	ImageLayers       []*ImageLayer
+	InteractionLayers []*InteractionLayer
 }
 
 func NewWorld(size image.Point) *World {
 	w := &World{
-		Size:   size,
-		Layers: []Layer{NewImageLayer()},
+		Size:        size,
+		ImageLayers: []*ImageLayer{NewImageLayer()},
 	}
 	return w
 }
 
-// AddLayer appends a layer to the world and returns its index.
-func (w *World) AddLayer(l Layer) int {
-	w.Layers = append(w.Layers, l)
-	return len(w.Layers) - 1
+// AddImageLayer appends an image layer and returns its layer index.
+func (w *World) AddImageLayer() int {
+	w.ImageLayers = append(w.ImageLayers, NewImageLayer())
+	return len(w.ImageLayers) - 1
 }
 
-func (w *World) RemoveLayer(i int) error {
-	if i < 0 {
-		return fmt.Errorf("don't accept negative index: %v", i)
+// AddInteractionLayer appends an interaction layer and returns its layer index.
+func (w *World) AddInteractionLayer() int {
+	w.InteractionLayers = append(w.InteractionLayers, NewInteractionLayer())
+	return -len(w.InteractionLayers)
+}
+
+// Layer returns the layer at signed index i.
+// Non-negative indices select image layers; negative indices select interaction layers.
+func (w *World) Layer(i int) Layer {
+	if i >= 0 {
+		return w.ImageLayers[i]
 	}
-	if i >= len(w.Layers) {
-		return fmt.Errorf("index exceeded number of layers: %v", i)
+	return w.InteractionLayers[-i-1]
+}
+
+// AllLayers returns all image layers followed by all interaction layers.
+func (w *World) AllLayers() []Layer {
+	layers := make([]Layer, 0, len(w.ImageLayers)+len(w.InteractionLayers))
+	for _, l := range w.ImageLayers {
+		layers = append(layers, l)
 	}
-	if len(w.Layers) <= 1 {
-		return fmt.Errorf("world should have at lease 1 layer")
+	for _, l := range w.InteractionLayers {
+		layers = append(layers, l)
 	}
-	w.Layers = append(w.Layers[:i], w.Layers[i+1:]...)
-	return nil
+	return layers
 }
 
 // IsBlocked reports whether any interaction layer blocks movement at p.
 func (w *World) IsBlocked(p image.Point) bool {
-	for _, l := range w.Layers {
-		il, ok := l.(*InteractionLayer)
-		if !ok {
-			continue
-		}
-		t := il.TileAt(p)
+	for _, l := range w.InteractionLayers {
+		t := l.TileAt(p)
 		if t != nil && t.Block {
 			return true
 		}
@@ -82,11 +91,7 @@ func (w *World) ToData() *WorldData {
 		TileImage: make(map[int]*image.RGBA),
 	}
 	tileID := make(map[*ImageTile]int)
-	for i, l := range w.Layers {
-		imgLayer, ok := l.(*ImageLayer)
-		if !ok {
-			continue
-		}
+	for i, imgLayer := range w.ImageLayers {
 		for p, tile := range imgLayer.Map {
 			if tile == nil {
 				log.Fatal("should not have nil in world map")
@@ -113,8 +118,8 @@ func (w *World) FromData(d *WorldData) {
 	}
 	getTile := make(map[int]*ImageTile)
 	for p3, id := range d.Map {
-		for len(w.Layers)-1 < p3.Z {
-			w.Layers = append(w.Layers, NewImageLayer())
+		for len(w.ImageLayers)-1 < p3.Z {
+			w.ImageLayers = append(w.ImageLayers, NewImageLayer())
 		}
 		t := getTile[id]
 		if t == nil {
@@ -125,11 +130,7 @@ func (w *World) FromData(d *WorldData) {
 			getTile[id] = t
 		}
 		p := image.Point{p3.X, p3.Y}
-		imgLayer, ok := w.Layers[p3.Z].(*ImageLayer)
-		if !ok {
-			continue
-		}
-		imgLayer.Map[p] = t
+		w.ImageLayers[p3.Z].Map[p] = t
 	}
 }
 
