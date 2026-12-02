@@ -226,6 +226,22 @@ func normalModeUpdate(g *Game, w *Widget) error {
 			m.MakeTileUnique()
 			return UpdateHandled
 		}
+		if k == ebiten.KeyB {
+			if !inpututil.IsKeyJustPressed(k) {
+				continue
+			}
+			l, ok := m.Layer().(*InteractionLayer)
+			if !ok {
+				return UpdateHandled
+			}
+			t := l.TileAt(m.Pos)
+			if t == nil {
+				t = l.NewTile(m.Pos)
+			}
+			t.Block = !t.Block
+			*m.Dirty = true
+			return UpdateHandled
+		}
 		if k == ebiten.KeyP {
 			err := os.Mkdir("screenshot", 0755)
 			if err != nil && !os.IsExist(err) {
@@ -470,6 +486,9 @@ func worldViewDraw(g *Game, w *Widget) {
 	toScreen.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
 	camRect := v.Camera.Rect()
 	for _, l := range m.ActiveLayers() {
+		if m.Playing && l.Type() == LayerTypeInteraction {
+			continue
+		}
 		for j := int(camRect.Min.Y) - 1; j < int(camRect.Max.Y)+1; j++ {
 			for i := int(camRect.Min.X) - 1; i < int(camRect.Max.X)+1; i++ {
 				img := l.ImageAt(image.Pt(i, j))

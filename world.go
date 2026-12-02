@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	"log"
 
@@ -268,8 +269,19 @@ func (l *InteractionLayer) TileAt(p image.Point) *InteractionTile {
 	return l.Map[p]
 }
 
+var blockTileImage *ebiten.Image
+
+// ImageAt returns a translucent red tile image when the tile at p blocks movement.
 func (l *InteractionLayer) ImageAt(p image.Point) *ebiten.Image {
-	return nil
+	t := l.Map[p]
+	if t == nil || !t.Block {
+		return nil
+	}
+	if blockTileImage == nil {
+		blockTileImage = ebiten.NewImage(tileSize, tileSize)
+		blockTileImage.Fill(color.RGBA{R: 64, A: 64})
+	}
+	return blockTileImage
 }
 
 type InteractionTile struct {
