@@ -18,11 +18,13 @@ import (
 
 type NormalMode struct {
 	Mover
-	bounds        image.Rectangle
-	World         *World
-	WorldView     *WorldView
-	CurLayer      int
-	Playing       bool
+	bounds    image.Rectangle
+	World     *World
+	WorldView *WorldView
+	CurLayer  int
+	// scrollBottom is the lowest layer index shown in the active tile panel.
+	scrollBottom int
+	Playing      bool
 	// ExclusiveMode limits viewing and editing to the current layer.
 	ExclusiveMode bool
 	copyTilePos   image.Point
@@ -589,6 +591,7 @@ func worldViewDraw(g *Game, w *Widget) {
 	}
 }
 
+// activeTileLayersDraw draws the 8-slot layer preview panel for the current tile.
 func activeTileLayersDraw(g *Game, w *Widget) {
 	m := g.NormalMode
 	c := color.RGBA{R: 192, G: 192, B: 192, A: 255}
@@ -598,11 +601,32 @@ func activeTileLayersDraw(g *Game, w *Widget) {
 	toScreen := ebiten.GeoM{}
 	toScreen.Scale(2, 2)
 	toScreen.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
+	// Keep an 8-slot window [bottom..top] with a 2-slot margin around CurLayer.
+	// scrollBottom starts at 0 (0..7); CurLayer=0 shifts it down to -2 (-2..5).
+	numSlots := 8
+	margin := 2
+	bottom := m.scrollBottom
+	top := bottom + numSlots - 1
+	if m.CurLayer < bottom+margin {
+		bottom = m.CurLayer - margin
+		top = bottom + numSlots - 1
+	}
+	if m.CurLayer > top-margin {
+		top = m.CurLayer + margin
+		bottom = top - (numSlots - 1)
+	}
+	m.scrollBottom = bottom
 	p := m.VisualPos()
 	x1, x2 := int(math.Floor(p.X)), int(math.Ceil(p.X))
 	y1, y2 := int(math.Floor(p.Y)), int(math.Ceil(p.Y))
-	for i, l := range m.World.AllLayers() {
-		tileBounds := image.Rect(0, 0, tileSize*2, tileSize*2).Add(image.Pt(0, (7-i)*tileSize*2)).Add(bounds.Min)
+	// Slot 0 is at the bottom and slot 7 is at the top, matching layer order.
+	drawLayer := func(layer int, l Layer) {
+		slot := layer - bottom
+		if slot < 0 || slot >= numSlots {
+			return
+		}
+		yOffset := numSlots - 1 - slot
+		tileBounds := image.Rect(0, 0, tileSize*2, tileSize*2).Add(image.Pt(0, yOffset*tileSize*2)).Add(bounds.Min)
 		tileImg := screen.SubImage(tileBounds).(*ebiten.Image)
 		for y := y1; y <= y2; y++ {
 			for x := x1; x <= x2; x++ {
@@ -611,18 +635,25 @@ func activeTileLayersDraw(g *Game, w *Widget) {
 					continue
 				}
 				op := ebiten.DrawImageOptions{}
-				op.GeoM.Translate(0, float64((7-i)*tileSize))
+				op.GeoM.Translate(0, float64(yOffset*tileSize))
 				op.GeoM.Translate((float64(x)-p.X)*tileSize, (float64(y)-p.Y)*tileSize)
 				op.GeoM.Concat(toScreen)
 				tileImg.DrawImage(img, &op)
 			}
 		}
 	}
+	for i, l := range m.World.ImageLayers {
+		drawLayer(i, l)
+	}
+	for i, l := range m.World.InteractionLayers {
+		drawLayer(-1-i, l)
+	}
 	// draw cursor
-	cursorBounds := image.Rect(0, 0, tileSize*2, tileSize*2).Add(image.Pt(0, (7-m.CurLayer)*tileSize*2)).Add(image.Pt(bounds.Min.X, bounds.Min.Y))
+	cursorSlot := m.CurLayer - bottom
+	cursorYOffset := numSlots - 1 - cursorSlot
+	cursorBounds := image.Rect(0, 0, tileSize*2, tileSize*2).Add(image.Pt(0, cursorYOffset*tileSize*2)).Add(bounds.Min)
 	c = color.RGBA{R: 192, G: 192, B: 64, A: 128}
 	drawOutline(screen, cursorBounds, 2, c)
-
 	if g.FocusWidget != g.ModeWidget {
 		shadeImage(screen, color.RGBA{A: 128})
 	}
