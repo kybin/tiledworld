@@ -27,16 +27,12 @@ type Mover struct {
 	steps     int
 }
 
-func (m *Mover) MoveTo(p image.Point) {
-	if m.steps != 0 {
+// FaceTo sets the facing direction toward p.
+func (m *Mover) FaceTo(p image.Point) {
+	if p == m.Pos {
 		return
 	}
-	m.OldPos = m.Pos
-	m.Pos = p
-	if m.Pos == m.OldPos {
-		return
-	}
-	dir := m.Pos.Sub(m.OldPos)
+	dir := p.Sub(m.Pos)
 	if dir.X > 1 {
 		dir.X = 1
 	} else if dir.X < -1 {
@@ -48,6 +44,15 @@ func (m *Mover) MoveTo(p image.Point) {
 		dir.Y = -1
 	}
 	m.Direction = dir
+}
+
+func (m *Mover) MoveTo(p image.Point) {
+	if m.steps != 0 {
+		return
+	}
+	m.FaceTo(p)
+	m.OldPos = m.Pos
+	m.Pos = p
 }
 
 func (m *Mover) JumpTo(p image.Point) {

@@ -152,12 +152,13 @@ func normalModeUpdate(g *Game, w *Widget) error {
 		dest.Y = min(dest.Y, m.World.Size.Y-1)
 		dest.Y = max(dest.Y, 0)
 	}
+	// move doesn't comsume update
 	// Allow moving freely when already inside a blocked tile.
 	if m.Playing && !m.World.IsBlocked(m.Pos) && m.World.IsBlocked(dest) {
-		dest = m.Pos
+		m.FaceTo(dest)
+	} else {
+		m.MoveTo(dest)
 	}
-	// move doesn't comsume update
-	m.MoveTo(dest)
 	// handle other operations
 	for _, k := range keys {
 		if k == ebiten.KeyMinus {
