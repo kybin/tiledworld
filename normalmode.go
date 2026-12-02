@@ -444,13 +444,7 @@ func worldViewDraw(g *Game, w *Widget) {
 	toScreen.Scale(2, 2)
 	toScreen.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
 	camRect := v.Camera.Rect()
-	var layers []*ImageLayer
-	if m.ExclusiveMode {
-		layers = []*ImageLayer{m.Layer()}
-	} else {
-		layers = m.World.Layers
-	}
-	for _, l := range layers {
+	for _, l := range m.ActiveLayers() {
 		for j := int(camRect.Min.Y) - 1; j < int(camRect.Max.Y)+1; j++ {
 			for i := int(camRect.Min.X) - 1; i < int(camRect.Max.X)+1; i++ {
 				img := l.ImageAt(image.Pt(i, j))
