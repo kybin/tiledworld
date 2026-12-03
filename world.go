@@ -19,8 +19,10 @@ type SaveData struct {
 }
 
 type WorldData struct {
-	Map       map[Point3]int
-	TileImage map[int]*image.RGBA
+	ImageMap       map[Point3]int
+	Image          map[int]image.RGBA
+	InteractionMap map[Point3]int
+	Interaction    map[int]InteractionTile
 }
 
 type World struct {
@@ -85,52 +87,86 @@ func (w *World) IsBlocked(p image.Point) bool {
 	return false
 }
 
+// ToData converts the world into a serializable WorldData snapshot.
 func (w *World) ToData() *WorldData {
 	d := &WorldData{
-		Map:       make(map[Point3]int),
-		TileImage: make(map[int]*image.RGBA),
+		ImageMap:       make(map[Point3]int),
+		Image:          make(map[int]image.RGBA),
+		InteractionMap: make(map[Point3]int),
+		Interaction:    make(map[int]InteractionTile),
 	}
-	tileID := make(map[*ImageTile]int)
+	imageTileID := make(map[*ImageTile]int)
 	for i, imgLayer := range w.ImageLayers {
 		for p, tile := range imgLayer.Map {
 			if tile == nil {
 				log.Fatal("should not have nil in world map")
 			}
-			id := tileID[tile]
+			id := imageTileID[tile]
 			if id == 0 {
 				// unknown tile
-				id = len(tileID) + 1
-				tileID[tile] = id
+				id = len(imageTileID) + 1
+				imageTileID[tile] = id
 				img := image.NewRGBA(image.Rect(0, 0, tileSize, tileSize))
 				tile.Image.ReadPixels(img.Pix)
-				d.TileImage[id] = img
+				d.Image[id] = *img
 			}
 			p3 := Point3{X: p.X, Y: p.Y, Z: i}
-			d.Map[p3] = id
+			d.ImageMap[p3] = id
+		}
+	}
+	interactionTileID := make(map[*InteractionTile]int)
+	for i, interLayer := range w.InteractionLayers {
+		for p, tile := range interLayer.Map {
+			if tile == nil {
+				log.Fatal("should not have nil in world map")
+			}
+			id := interactionTileID[tile]
+			if id == 0 {
+				id = len(interactionTileID) + 1
+				interactionTileID[tile] = id
+				d.Interaction[id] = *tile
+			}
+			p3 := Point3{X: p.X, Y: p.Y, Z: i}
+			d.InteractionMap[p3] = id
 		}
 	}
 	return d
 }
 
+// FromData loads image and interaction layers from WorldData into the world.
 func (w *World) FromData(d *WorldData) {
 	if d == nil {
 		return
 	}
-	getTile := make(map[int]*ImageTile)
-	for p3, id := range d.Map {
+	getImageTile := make(map[int]*ImageTile)
+	for p3, id := range d.ImageMap {
 		for len(w.ImageLayers)-1 < p3.Z {
 			w.ImageLayers = append(w.ImageLayers, NewImageLayer())
 		}
-		t := getTile[id]
+		t := getImageTile[id]
 		if t == nil {
-			img := d.TileImage[id]
+			img := d.Image[id]
 			t = &ImageTile{}
 			t.Image = ebiten.NewImage(tileSize, tileSize)
 			t.Image.WritePixels(img.Pix)
-			getTile[id] = t
+			getImageTile[id] = t
 		}
 		p := image.Point{p3.X, p3.Y}
 		w.ImageLayers[p3.Z].Map[p] = t
+	}
+	getInteractionTile := make(map[int]*InteractionTile)
+	for p3, id := range d.InteractionMap {
+		for len(w.InteractionLayers)-1 < p3.Z {
+			w.InteractionLayers = append(w.InteractionLayers, NewInteractionLayer())
+		}
+		t := getInteractionTile[id]
+		if t == nil {
+			copied := d.Interaction[id]
+			t = &copied
+			getInteractionTile[id] = t
+		}
+		p := image.Point{p3.X, p3.Y}
+		w.InteractionLayers[p3.Z].Map[p] = t
 	}
 }
 
